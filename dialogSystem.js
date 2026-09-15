@@ -7,8 +7,10 @@ const DialogSystem = (function () {
 
     let active = false;
     let fullText = "";
-    let pages = [];
-    let currentPage = 0;
+    // Keep all wrapped lines in a single flat array and use a sliding window
+    let allLines = [];
+    let currentLineIndex = 0;
+    let lastAdvanceAt = 0; // timestamp for debounce of advance()
 
     const boxWidth = 896;
     const boxHeight = 160;
@@ -20,9 +22,9 @@ const DialogSystem = (function () {
     const maxTextWidth = boxWidth - padding * 2;
     const maxLinesPerPage = 4;
 
-    function paginateText(ctx, text) {
+    function splitAndWrapLines(ctx, text) {
 
-        const allLines = [];
+        const wrapped = [];
         const rawLines = text.split("\n");
 
         ctx.font = `${fontSize}px AsepriteFont`;
@@ -49,7 +51,7 @@ const DialogSystem = (function () {
                     currentLine !== ""
                 ) {
 
-                    allLines.push(currentLine);
+                    wrapped.push(currentLine);
                     currentLine = word;
 
                 } else {
@@ -59,51 +61,27 @@ const DialogSystem = (function () {
                 }
             }
 
-            allLines.push(currentLine);
+            wrapped.push(currentLine);
 
         });
 
-        const paginated = [];
-
-        for (
-            let i = 0;
-            i < allLines.length;
-            i += maxLinesPerPage
-        ) {
-
-            paginated.push(
-                allLines.slice(i, i + maxLinesPerPage)
-            );
-
-        }
-
-        return paginated;
+        return wrapped;
     }
 
     function toggle(newText, ctx) {
 
         if (active && fullText === newText) {
 
-            if (currentPage < pages.length - 1) {
-
-                currentPage++;
-
-            } else {
-
-                active = false;
-                currentPage = 0;
-                pages = [];
-                fullText = "";
-
-            }
+            // Delegate to advance() for consistent single-line sliding behavior
+            advance();
 
         } else {
 
             active = true;
             fullText = newText;
-            currentPage = 0;
+            currentLineIndex = 0;
 
-            pages = paginateText(
+            allLines = splitAndWrapLines(
                 ctx,
                 newText
             );
@@ -115,6 +93,29 @@ const DialogSystem = (function () {
 
     function isActive() {
         return active;
+    }
+
+    // Advances the dialog by one page (maxLinesPerPage) or closes if at the end
+    function advance() {
+        if (!active) return;
+        const now = Date.now();
+        // Debounce quick repeated advances (keyboard repeat or accidental double-press)
+        if (now - lastAdvanceAt < 120) return;
+        lastAdvanceAt = now;
+
+        // Advance start index by a full page
+        currentLineIndex += maxLinesPerPage;
+
+        // If there are still lines to display starting at currentLineIndex, keep dialog open
+        if (currentLineIndex < allLines.length) {
+            return;
+        }
+
+        // No more lines left to show — close the dialog
+        active = false;
+        fullText = "";
+        allLines = [];
+        currentLineIndex = 0;
     }
 
     function draw(ctx, canvasWidth, canvasHeight) {
@@ -146,8 +147,7 @@ const DialogSystem = (function () {
         ctx.fillStyle = "#fff599";
         ctx.textBaseline = "top";
 
-        const lines =
-            pages[currentPage] || [];
+        const lines = allLines.slice(currentLineIndex, currentLineIndex + maxLinesPerPage) || [];
 
         lines.forEach((line, index) => {
 
@@ -164,20 +164,20 @@ function setText(newText) {
 
     fullText = newText;
 
-    pages = paginateText(
+    allLines = splitAndWrapLines(
         dialogCtx,
         newText
     );
 
-    currentPage = 0;
+    currentLineIndex = 0;
 }
 
 function close() {
 
     active = false;
     fullText = "";
-    pages = [];
-    currentPage = 0;
+    allLines = [];
+    currentLineIndex = 0;
 }
 
 
@@ -186,6 +186,7 @@ function close() {
     toggle,
     draw,
     isActive,
+    advance,
     setText,
     close
 };

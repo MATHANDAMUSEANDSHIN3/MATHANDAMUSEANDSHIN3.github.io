@@ -124,7 +124,6 @@ items: [
     y: 736,
     width: 64,
     height: 32,
-
     targetMap: "dulce_kitchen",
 
    spawnX: 448,
@@ -144,7 +143,7 @@ items: [
   spriteHeight: 192,
 
   spriteOffsetX: 0,
-  spriteOffsetY: -32,
+  spriteOffsetY: -160,
 
     targetMap: "dulce_room",
 
@@ -270,3 +269,37 @@ N`
 
   }
 };
+
+const interactionAndCollisionOffsetX = 384;
+const interactionAndCollisionOffsetY = 96;
+
+Object.entries(maps).forEach(([mapName, map]) => {
+  map.collisions.forEach(collision => {
+    collision[0] += interactionAndCollisionOffsetX;
+    collision[1] += interactionAndCollisionOffsetY;
+  });
+
+  map.interactions.forEach(interaction => {
+    interaction.x += interactionAndCollisionOffsetX;
+    interaction.y += interactionAndCollisionOffsetY;
+  });
+
+  if (mapName === "dulce_house") {
+    map.items.forEach(item => {
+      item.x += interactionAndCollisionOffsetX;
+      item.y += interactionAndCollisionOffsetY;
+    });
+
+    map.doors.forEach(door => {
+      door.x += interactionAndCollisionOffsetX;
+      door.y += interactionAndCollisionOffsetY;
+    });
+  }
+
+  map.doors.forEach(door => {
+    if (door.targetMap === "dulce_house") {
+      door.spawnX += interactionAndCollisionOffsetX;
+      door.spawnY += interactionAndCollisionOffsetY;
+    }
+  });
+});

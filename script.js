@@ -217,7 +217,7 @@ window.addEventListener("keydown", (e) => {
 
     if (DialogSystem.isActive()) {
 
-    DialogSystem.close();
+    DialogSystem.advance();
 
     GameState.interactionLock = false;
 
@@ -246,7 +246,7 @@ window.addEventListener("keydown", (e) => {
 
     if (DialogSystem.isActive()) {
 
-        DialogSystem.close();
+        DialogSystem.advance();
 
         GameState.interactionLock = false;
 
@@ -403,7 +403,21 @@ SoundSystem.play("open");
 
 
 
+canvas.addEventListener("click", function(e) {
 
+    if (
+        DialogSystem.isActive() ||
+        ConfirmDialogSystem.isActive() ||
+        TerminalSystem.isActive()
+    ) {
+        return;
+    }
+
+    console.log("CLICK CANVAS", e.offsetX, e.offsetY);
+
+    createEffect(e.offsetX, e.offsetY);
+
+});
 
 
 window.addEventListener("keyup", (e) => {
@@ -529,6 +543,9 @@ if (
     height:
         playerCollisionBox.height
 };
+
+//CLICK EFECT
+updateEffects();
 
   // MOVIMIENTO + COLISIONES
   if (dir !== -1) {
@@ -706,12 +723,14 @@ function draw() {
   const sx = (frame % 12) * playerWidth;
   const sy = directionIndex * playerHeight;
 
+
   // DRAW BACKGROUND
   ctx.drawImage(
     background,
     drawBgX,
     drawBgY
   );
+
 
 //DRAW ITEMS
 (maps[currentMap].items || []).forEach(item => {
@@ -791,7 +810,8 @@ function draw() {
   );
 
 
-
+    //DRAW CLICK EFFECT
+  drawEffects(ctx);
 
   // DEBUG COLLISIONS
 if (GameState.debugMode) {
@@ -911,7 +931,6 @@ function gameLoop() {
 
   update();
   draw();
-
   requestAnimationFrame(gameLoop);
 }
 
